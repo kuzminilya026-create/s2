@@ -1,5 +1,4 @@
-import { useState, useEffect, useMemo, useCallback, memo, useRef } from 'react';
-import { List } from 'react-window';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import MainCard from 'components/MainCard';
 import {
   Typography,
@@ -49,369 +48,9 @@ const useDebounce = (value, delay) => {
 
 // ==============================|| МЕМОИЗИРОВАННЫЕ КОМПОНЕНТЫ ||============================== //
 
-// Виртуализированный компонент строки таблицы
-const VirtualizedTableRow = memo(({ index, style, data }) => {
-  // Дополнительная защита от undefined/null
-  if (!data || typeof data !== 'object') {
-    return null;
-  }
 
-        // Безопасная деструктуризация с fallback значениями
-        const { 
-          items = [], 
-          onEdit = () => {}, 
-          onDelete = () => {}, 
-          onToggleExpansion = () => {}, 
-          expandedWorks = new Set() 
-        } = data || {};
-  
-  // Дополнительная проверка на массив
-  if (!Array.isArray(items)) {
-    return null;
-  }
 
-        const record = items && items[index];
 
-        if (!record || typeof record !== 'object') return null;
-
-  return (
-    <div style={style}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        padding: '8px 12px',
-        borderBottom: '1px solid #f0f0f0',
-        backgroundColor: record.isWork ? '#f0f8ff' : '#f6ffed',
-        minHeight: '60px'
-      }}>
-        {/* Номер */}
-        <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>
-          <Text strong style={{ fontSize: '14px' }}>
-            {record.isWork ? record.item_id : record.item_id}
-          </Text>
-        </div>
-
-        {/* Наименование */}
-        <div style={{ flex: 1, marginRight: '16px' }}>
-          <div style={{
-            paddingLeft: record.isMaterial ? '20px' : '0px',
-            backgroundColor: record.isWork ? '#f0f8ff' : '#f6ffed',
-            padding: '8px 12px',
-            borderRadius: '4px',
-            border: record.isWork ? '1px solid #d6e4ff' : '1px solid #d9f7be'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {record.isWork ? (
-                <>
-                  <Button
-                    type="text"
-                    size="small"
-                        icon={expandedWorks && expandedWorks.has(record.item_id) ? <MinusOutlined /> : <PlusOutlined />}
-                    onClick={() => onToggleExpansion && onToggleExpansion(record.item_id)}
-                    style={{
-                      padding: '2px 4px',
-                      minWidth: '20px',
-                      height: '20px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  />
-                  <CalculatorOutlined style={{ color: '#1890ff', fontSize: '16px' }} />
-                </>
-              ) : (
-                <FileTextOutlined style={{ color: '#52c41a', fontSize: '14px' }} />
-              )}
-              <Text
-                strong={record.isWork}
-                style={{
-                  fontSize: record.isWork ? '14px' : '13px',
-                  color: record.isWork ? '#1890ff' : '#52c41a'
-                }}
-              >
-                {record.name}
-              </Text>
-            </div>
-          </div>
-        </div>
-
-        {/* Изображение */}
-        <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>
-          {record.isMaterial && record.image_url ? (
-            <Image
-              src={record.image_url}
-              alt={record.name}
-              width={30}
-              height={30}
-              style={{
-                objectFit: 'cover',
-                borderRadius: '4px',
-                border: '1px solid #d9d9d9'
-              }}
-              fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMIAAADDCAYAAADQvc6UAAABRWlDQ1BJQ0MgUHJvZmlsZQAAKJFjYGASSSwoyGFhYGDIzSspCnJ3UoiIjFJgf8LAwSDCIMogwMCcmFxc4BgQ4ANUwgCjUcG3awyMIPqyLsis7PPOq3QdDFcvjV3jOD1boQVTPQrgSkktTgbSf4A4LbmgqISBgTEFyFYuLykAsTuAbJEioKOA7DkgdjqEvQHEToKwj4DVhAQ5A9k3gGyB5IxEoBmML4BsnSQk8XQkNtReEOBxcfXxUQg1Mjc0dyHgXNJBSWpFCYh2zi+oLMpMzyhRcASGUqqCZ16yno6CkYGRAQMDKMwhqj/fAIcloxgHQqxAjIHBEugw5sUIsSQpBobtQPdLciLEVJYzMPBHMDBsayhILEqEO4DxG0txmrERhM29nYGBddr//5/DGRjYNRkY/l7////39v///y4Dmn+LgeHANwDrkl1AuO+pmgAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAwqADAAQAAAABAAAAwwAAAAD9b/HnAAAHlklEQVR4Ae3dP3Ik1RnG4W+FgYxN"
-              placeholder={
-                <div style={{
-                  width: 30,
-                  height: 30,
-                  backgroundColor: '#f5f5f5',
-                  borderRadius: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#999'
-                }}>
-                  📦
-                </div>
-              }
-            />
-          ) : record.isWork ? (
-            <div style={{
-              width: '30px',
-              height: '30px',
-              backgroundColor: '#1890ff',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              color: 'white',
-              margin: '0 auto'
-            }}>
-              🔨
-            </div>
-          ) : (
-            <div style={{
-              width: '30px',
-              height: '30px',
-              backgroundColor: '#52c41a',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '12px',
-              color: 'white',
-              margin: '0 auto'
-            }}>
-              📦
-            </div>
-          )}
-        </div>
-
-        {/* Единица измерения */}
-        <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>
-          <Text>{record.unit}</Text>
-        </div>
-
-        {/* Количество */}
-        <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }}>
-          <Text strong>{record.quantity}</Text>
-        </div>
-
-        {/* Цена за единицу */}
-        <div style={{ width: '120px', textAlign: 'right', marginRight: '16px' }}>
-          <Text strong style={{ color: '#1890ff' }}>
-            {record.unit_price ? `${parseFloat(record.unit_price).toFixed(2)} ₽` : '-'}
-          </Text>
-        </div>
-
-        {/* Расход */}
-        <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }}>
-          <Text>{record.consumption_per_work_unit ? parseFloat(record.consumption_per_work_unit).toFixed(6) : '-'}</Text>
-        </div>
-
-        {/* Оплата труда */}
-        <div style={{ width: '120px', textAlign: 'right', marginRight: '16px' }}>
-          <Text strong style={{ color: '#52c41a' }}>
-            {record.total ? `${parseFloat(record.total).toFixed(2)} ₽` : '-'}
-          </Text>
-        </div>
-
-        {/* Действия */}
-        <div style={{ width: '140px', textAlign: 'center' }}>
-          <Space size="small" direction="vertical">
-            {record.isWork ? (
-              <>
-                <Button
-                  type="primary"
-                  size="small"
-                  icon={<EditOutlined />}
-                  onClick={() => onEdit && onEdit(record)}
-                  block
-                >
-                  Редактировать
-                </Button>
-                <Popconfirm
-                  title="Удалить блок?"
-                  description="Удалить работу и все связанные материалы?"
-                  onConfirm={() => onDelete && onDelete(index)}
-                  okText="Да"
-                  cancelText="Нет"
-                >
-                  <Button
-                    danger
-                    size="small"
-                    icon={<DeleteOutlined />}
-                    block
-                  >
-                    Удалить
-                  </Button>
-                </Popconfirm>
-              </>
-            ) : (
-              <Button
-                type="primary"
-                size="small"
-                icon={<EditOutlined />}
-                onClick={() => onEdit && onEdit(record)}
-                block
-              >
-                Редактировать
-              </Button>
-            )}
-          </Space>
-        </div>
-      </div>
-    </div>
-  );
-});
-
-// Мемоизированный компонент для изображения с lazy loading
-const MaterialImage = memo(({ imageUrl, name, isWork }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
-  const [isInView, setIsInView] = useState(false);
-  const imgRef = useRef(null);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsInView(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    if (imgRef.current) {
-      observer.observe(imgRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, []);
-
-  if (isWork) {
-    return (
-      <div style={{
-        width: '30px',
-        height: '30px',
-        backgroundColor: '#1890ff',
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '12px',
-        color: 'white',
-        margin: '0 auto'
-      }}>
-        🔨
-      </div>
-    );
-  }
-
-  if (imageUrl && isInView) {
-    return (
-      <Image
-        ref={imgRef}
-        src={imageUrl}
-        alt={name}
-        width={30}
-        height={30}
-        style={{
-          objectFit: 'cover',
-          borderRadius: '4px',
-          border: '1px solid #d9d9d9'
-        }}
-        onLoad={() => setIsLoaded(true)}
-        fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMIAAADDCAYAAADQvc6UAAABRWlDQ1BJQ0MgUHJvZmlsZQAAKJFjYGASSSwoyGFhYGDIzSspCnJ3UoiIjFJgf8LAwSDCIMogwMCcmFxc4BgQ4ANUwgCjUcG3awyMIPqyLsis7PPOq3QdDFcvjV3jOD1boQVTPQrgSkktTgbSf4A4LbmgqISBgTEFyFYuLykAsTuAbJEioKOA7DkgdjqEvQHEToKwj4DVhAQ5A9k3gGyB5IxEoBmML4BsnSQk8XQkNtReEOBxcfXxUQg1Mjc0dyHgXNJBSWpFCYh2zi+oLMpMzyhRcASGUqqCZ16yno6CkYGRAQMDKMwhqj/fAIcloxgHQqxAjIHBEugw5sUIsSQpBobtQPdLciLEVJYzMPBHMDBsayhILEqEO4DxG0txmrERhM29nYGBddr//5/DGRjYNRkY/l7////39v///y4Dmn+LgeHANwDrkl1AuO+pmgAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAwqADAAQAAAABAAAAwwAAAAD9b/HnAAAHlklEQVR4Ae3dP3Ik1RnG4W+FgYxN"
-        placeholder={
-          <div style={{
-            width: 30,
-            height: 30,
-            backgroundColor: '#f5f5f5',
-            borderRadius: '4px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#999'
-          }}>
-            📦
-          </div>
-        }
-      />
-    );
-  }
-
-  return (
-    <div 
-      ref={imgRef}
-      style={{
-        width: '30px',
-        height: '30px',
-        backgroundColor: '#52c41a',
-        borderRadius: '50%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontSize: '12px',
-        color: 'white',
-        margin: '0 auto'
-      }}
-    >
-      📦
-    </div>
-  );
-});
-
-// Мемоизированный компонент для действий
-const ActionButtons = memo(({ record, onEdit, onDelete }) => {
-  if (!record.isWork) {
-    return (
-      <Text type="secondary" style={{ fontSize: '11px', textAlign: 'center' }}>
-        Материал
-      </Text>
-    );
-  }
-
-  return (
-    <Space size="small" direction="vertical">
-      <Button
-        type="primary"
-        size="small"
-        icon={<EditOutlined />}
-        onClick={() => onEdit && onEdit(record)}
-        block
-      >
-        Редактировать
-      </Button>
-      <Popconfirm
-        title="Удалить блок?"
-        description="Удалить работу и все связанные материалы?"
-        onConfirm={() => onDelete && onDelete(record)}
-        okText="Да"
-        cancelText="Нет"
-      >
-        <Button
-          danger
-          size="small"
-          icon={<DeleteOutlined />}
-          block
-        >
-          Удалить
-        </Button>
-      </Popconfirm>
-    </Space>
-  );
-});
 
 // ==============================|| РАСЧЕТ СМЕТЫ ||============================== //
 
@@ -435,7 +74,7 @@ export default function EstimateCalculationPage() {
 
   const loadWorks = async () => {
     try {
-      const response = await fetch('http://localhost:3002/api/works');
+      const response = await fetch('http://localhost:3003/api/works');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -452,7 +91,7 @@ export default function EstimateCalculationPage() {
 
   const loadMaterials = async () => {
     try {
-      const response = await fetch('http://localhost:3002/api/materials');
+      const response = await fetch('http://localhost:3003/api/materials');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -471,7 +110,7 @@ export default function EstimateCalculationPage() {
     if (!workId) return [];
 
     try {
-      const response = await fetch(`http://localhost:3002/api/works/${workId}/materials`);
+      const response = await fetch(`http://localhost:3003/api/works/${workId}/materials`);
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -493,7 +132,7 @@ export default function EstimateCalculationPage() {
       console.log('🚀 Загрузка оптимизированных данных сметы...');
       const startTime = Date.now();
       
-      const response = await fetch('http://localhost:3002/api/estimate-data');
+      const response = await fetch('http://localhost:3003/api/estimate-data');
       if (response.ok) {
         const result = await response.json();
         if (result.success && Array.isArray(result.data)) {
@@ -576,7 +215,7 @@ export default function EstimateCalculationPage() {
   const loadAllWorkMaterials = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3002/api/work-materials');
+      const response = await fetch('http://localhost:3003/api/work-materials');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -663,10 +302,24 @@ export default function EstimateCalculationPage() {
     setModalVisible(true);
   };
 
-  const handleDeleteItem = (index) => {
-    const newItems = estimateItems.filter((_, i) => i !== index);
-    setEstimateItems(newItems);
-    message.success('Позиция удалена из сметы');
+  const handleDeleteItem = (record) => {
+    if (record.isWork) {
+      // Удаляем работу и все связанные материалы
+      const workId = record.item_id;
+      const newItems = estimateItems.filter(item => 
+        !(item.item_id === workId && item.type === 'work') && 
+        !(item.work_id === workId && item.type === 'material')
+      );
+      setEstimateItems(newItems);
+      message.success('Блок работ удален из сметы');
+    } else {
+      // Удаляем только материал
+      const newItems = estimateItems.filter(item => 
+        !(item.item_id === record.item_id && item.type === 'material' && item.work_id === record.work_id)
+      );
+      setEstimateItems(newItems);
+      message.success('Материал удален из сметы');
+    }
   };
 
   // Функции для работы с блоками
@@ -1006,88 +659,300 @@ export default function EstimateCalculationPage() {
         </div>
       </div>
 
-      {/* Виртуализированная таблица сметы */}
-      <div style={{ 
-        backgroundColor: '#fff',
-        borderRadius: '8px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        border: '1px solid #d9d9d9'
-      }}>
-        {/* Заголовок таблицы */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          padding: '12px',
-          backgroundColor: '#fafafa',
-          borderBottom: '2px solid #d9d9d9',
-          fontWeight: 'bold',
-          fontSize: '14px'
-        }}>
-          <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>№</div>
-          <div style={{ flex: 1, marginRight: '16px' }}>Наименование работ</div>
-          <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>Изображение</div>
-          <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }}>Ед.изм.</div>
-          <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }}>Количество</div>
-          <div style={{ width: '120px', textAlign: 'center', marginRight: '16px' }}>Цена за единицу</div>
-          <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }}>Расход</div>
-          <div style={{ width: '120px', textAlign: 'center', marginRight: '16px' }}>Оплата труда</div>
-          <div style={{ width: '140px', textAlign: 'center' }}>Действия</div>
-        </div>
-
-        {/* Виртуализированный список */}
-        {loading ? (
-          <div style={{ padding: '40px', textAlign: 'center' }}>
-            <Text>Загрузка данных...</Text>
-          </div>
-        ) : flatEstimateItems && Array.isArray(flatEstimateItems) && flatEstimateItems.length > 0 ? (
-          <List
-            height={600}
-            itemCount={flatEstimateItems.length}
-            itemSize={60}
-            itemData={{
-              items: flatEstimateItems || [],
-              onEdit: handleEditItem || (() => {}),
-              onDelete: handleDeleteBlock || (() => {}),
-              onToggleExpansion: toggleWorkExpansion || (() => {}),
-              expandedWorks: expandedWorks || new Set()
-            }}
-          >
-            {VirtualizedTableRow}
-          </List>
-        ) : (
-          <div style={{ padding: '40px', textAlign: 'center' }}>
-            <Text>Нет данных для отображения</Text>
-          </div>
+      {/* Таблица сметы */}
+      <Table
+        columns={[
+          {
+            title: '№',
+            dataIndex: 'item_id',
+            key: 'item_id',
+            width: 100,
+            render: (text, record) => (
+              <div style={{
+                paddingLeft: record.isMaterial ? '24px' : '0px',
+                display: 'flex',
+                alignItems: 'center'
+              }}>
+                {record.isMaterial && (
+                  <span style={{ 
+                    marginRight: '8px',
+                    color: '#999',
+                    fontSize: '12px'
+                  }}>
+                    └─
+                  </span>
+                )}
+                <Text strong={record.isWork} style={{ 
+                  fontSize: record.isWork ? '14px' : '13px',
+                  color: record.isWork ? '#1890ff' : '#52c41a'
+                }}>
+                  {text}
+                </Text>
+              </div>
+            )
+          },
+          {
+            title: 'Наименование работ и материалов',
+            dataIndex: 'name',
+            key: 'name',
+            render: (text, record) => (
+              <div style={{
+                paddingLeft: record.isMaterial ? '24px' : '0px',
+                backgroundColor: record.isWork ? '#f0f8ff' : record.isMaterial ? '#f6ffed' : 'transparent',
+                padding: '8px 12px',
+                borderRadius: '4px',
+                border: record.isWork ? '1px solid #d6e4ff' : record.isMaterial ? '1px solid #d9f7be' : 'none',
+                borderLeft: record.isMaterial ? '3px solid #52c41a' : record.isWork ? '3px solid #1890ff' : 'none'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  {record.isWork ? (
+                    <>
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={expandedWorks.has(record.item_id) ? <MinusOutlined /> : <PlusOutlined />}
+                        onClick={() => toggleWorkExpansion(record.item_id)}
+                        style={{
+                          padding: '2px 4px',
+                          minWidth: '20px',
+                          height: '20px',
+                          backgroundColor: expandedWorks.has(record.item_id) ? '#e6f7ff' : '#f0f0f0'
+                        }}
+                        title={expandedWorks.has(record.item_id) ? 'Скрыть материалы' : 'Показать материалы'}
+                      />
+                      <CalculatorOutlined style={{ color: '#1890ff', fontSize: '16px' }} />
+                      <Text strong style={{ fontSize: '14px', color: '#1890ff' }}>
+                        {text}
+                      </Text>
+                      {(() => {
+                        const materialsCount = estimateItems.filter(item => 
+                          item.type === 'material' && item.work_id === record.item_id
+                        ).length;
+                        if (materialsCount > 0) {
+                          return (
+                            <Badge 
+                              count={materialsCount} 
+                              size="small" 
+                              style={{ backgroundColor: '#52c41a', marginLeft: '8px' }}
+                              title={`${materialsCount} материалов`}
+                            />
+                          );
+                        }
+                        return null;
+                      })()}
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ 
+                        marginLeft: '24px',
+                        color: '#999',
+                        fontSize: '12px'
+                      }}>
+                        └─
+                      </span>
+                      <FileTextOutlined style={{ color: '#52c41a', fontSize: '14px' }} />
+                      <Text style={{ fontSize: '13px', color: '#52c41a' }}>
+                        {text}
+                      </Text>
+                    </>
+                  )}
+                </div>
+              </div>
+            )
+          },
+          {
+            title: 'Изображение',
+            dataIndex: 'image_url',
+            key: 'image_url',
+            width: 80,
+            align: 'center',
+            render: (imageUrl, record) => {
+              if (record.isMaterial && imageUrl) {
+                return (
+                  <Image
+                    src={imageUrl}
+                    alt={record.name}
+                    width={30}
+                    height={30}
+                    style={{
+                      objectFit: 'cover',
+                      borderRadius: '4px',
+                      border: '1px solid #d9d9d9'
+                    }}
+                    fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMIAAADDCAYAAADQvc6UAAABRWlDQ1BJQ0MgUHJvZmlsZQAAKJFjYGASSSwoyGFhYGDIzSspCnJ3UoiIjFJgf8LAwSDCIMogwMCcmFxc4BgQ4ANUwgCjUcG3awyMIPqyLsis7PPOq3QdDFcvjV3jOD1boQVTPQrgSkktTgbSf4A4LbmgqISBgTEFyFYuLykAsTuAbJEioKOA7DkgdjqEvQHEToKwj4DVhAQ5A9k3gGyB5IxEoBmML4BsnSQk8XQkNtReEOBxcfXxUQg1Mjc0dyHgXNJBSWpFCYh2zi+oLMpMzyhRcASGUqqCZ16yno6CkYGRAQMDKMwhqj/fAIcloxgHQqxAjIHBEugw5sUIsSQpBobtQPdLciLEVJYzMPBHMDBsayhILEqEO4DxG0txmrERhM29nYGBddr//5/DGRjYNRkY/l7////39v///y4Dmn+LgeHANwDrkl1AuO+pmgAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAwqADAAQAAAABAAAAwwAAAAD9b/HnAAAHlklEQVR4Ae3dP3Ik1RnG4W+FgYxN"
+                  />
+                );
+              } else if (record.isWork) {
+                return (
+                  <div style={{
+                    width: '30px',
+                    height: '30px',
+                    backgroundColor: '#1890ff',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    color: 'white',
+                    margin: '0 auto'
+                  }}>
+                    🔨
+                  </div>
+                );
+              } else {
+                return (
+                  <div style={{
+                    width: '30px',
+                    height: '30px',
+                    backgroundColor: '#52c41a',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '12px',
+                    color: 'white',
+                    margin: '0 auto'
+                  }}>
+                    📦
+                  </div>
+                );
+              }
+            }
+          },
+          {
+            title: 'Ед.изм.',
+            dataIndex: 'unit',
+            key: 'unit',
+            width: 80,
+            render: (text) => <Text>{text}</Text>
+          },
+          {
+            title: 'Количество',
+            dataIndex: 'quantity',
+            key: 'quantity',
+            width: 100,
+            render: (value) => <Text strong>{value}</Text>
+          },
+          {
+            title: 'Цена за единицу',
+            dataIndex: 'unit_price',
+            key: 'unit_price',
+            width: 120,
+            render: (value) => (
+              <Text strong style={{ color: '#1890ff' }}>
+                {value ? `${parseFloat(value).toFixed(2)} ₽` : '-'}
+              </Text>
+            )
+          },
+          {
+            title: 'Расход',
+            dataIndex: 'consumption_per_work_unit',
+            key: 'consumption_per_work_unit',
+            width: 100,
+            render: (value) => value ? parseFloat(value).toFixed(6) : '-'
+          },
+          {
+            title: 'Сумма',
+            dataIndex: 'total',
+            key: 'total',
+            width: 120,
+            render: (value) => (
+              <Text strong style={{ color: '#52c41a' }}>
+                {value ? `${parseFloat(value).toFixed(2)} ₽` : '-'}
+              </Text>
+            )
+          },
+          {
+            title: 'Действия',
+            key: 'actions',
+            width: 140,
+            render: (_, record) => {
+              if (record.isWork) {
+                return (
+                  <Space size="small" direction="vertical">
+                    <Button
+                      type="primary"
+                      size="small"
+                      icon={<EditOutlined />}
+                      onClick={() => handleEditItem(record)}
+                      block
+                    >
+                      Редактировать
+                    </Button>
+                    <Popconfirm
+                      title="Удалить блок?"
+                      description="Удалить работу и все связанные материалы?"
+                      onConfirm={() => handleDeleteItem(record)}
+                      okText="Да"
+                      cancelText="Нет"
+                    >
+                      <Button
+                        danger
+                        size="small"
+                        icon={<DeleteOutlined />}
+                        block
+                      >
+                        Удалить
+                      </Button>
+                    </Popconfirm>
+                  </Space>
+                );
+              } else {
+                return (
+                  <Space size="small">
+                    <Button
+                      type="link"
+                      size="small"
+                      icon={<EditOutlined />}
+                      onClick={() => handleEditItem(record)}
+                      title="Редактировать материал"
+                    />
+                    <Popconfirm
+                      title="Удалить материал?"
+                      description="Удалить материал из работы?"
+                      onConfirm={() => handleDeleteItem(record)}
+                      okText="Да"
+                      cancelText="Нет"
+                    >
+                      <Button
+                        type="link"
+                        danger
+                        size="small"
+                        icon={<DeleteOutlined />}
+                        title="Удалить материал"
+                      />
+                    </Popconfirm>
+                  </Space>
+                );
+              }
+            }
+          }
+        ]}
+        dataSource={flatEstimateItems}
+        rowKey={(record, index) => `${record.type}_${record.item_id}_${index}`}
+        loading={loading}
+        pagination={{
+          pageSize: 20,
+          showSizeChanger: true,
+          showTotal: (total, range) => `${range[0]}-${range[1]} из ${total} позиций`
+        }}
+        scroll={{ x: 1200 }}
+        summary={() => (
+          <Table.Summary.Row style={{ backgroundColor: '#f8f9fa' }}>
+            <Table.Summary.Cell index={0} colSpan={7}>
+              <Text strong style={{ fontSize: '16px' }}>
+                Итого по смете:
+              </Text>
+            </Table.Summary.Cell>
+            <Table.Summary.Cell index={7}>
+              <Text strong style={{ color: '#52c41a', fontSize: '16px' }}>
+                {stats.totalAmount.toFixed(2)} ₽
+              </Text>
+            </Table.Summary.Cell>
+            <Table.Summary.Cell index={8} />
+          </Table.Summary.Row>
         )}
-
-        {/* Итоговая строка */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          padding: '12px',
-          backgroundColor: '#f8f9fa',
-          borderTop: '2px solid #d9d9d9',
-          fontWeight: 'bold',
-          fontSize: '16px'
-        }}>
-          <div style={{ flex: 1, marginRight: '16px' }}>
-            <Text strong style={{ fontSize: '16px' }}>
-              Итого по смете:
-            </Text>
-          </div>
-          <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }} />
-          <div style={{ width: '80px', textAlign: 'center', marginRight: '16px' }} />
-          <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }} />
-          <div style={{ width: '120px', textAlign: 'center', marginRight: '16px' }} />
-          <div style={{ width: '100px', textAlign: 'center', marginRight: '16px' }} />
-          <div style={{ width: '120px', textAlign: 'right', marginRight: '16px' }}>
-            <Text strong style={{ color: '#52c41a', fontSize: '16px' }}>
-              {stats.materialsAmount.toFixed(2)} ₽
-            </Text>
-          </div>
-          <div style={{ width: '140px', textAlign: 'center' }} />
-        </div>
-      </div>
+      />
 
       {/* Модальное окно для добавления/редактирования */}
       <Modal
@@ -1108,7 +973,7 @@ export default function EstimateCalculationPage() {
           </Button>
         ]}
         width={700}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={handleSaveItem}>
           <Row gutter={16}>

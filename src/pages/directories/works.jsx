@@ -72,7 +72,7 @@ export default function WorksPage() {
   const loadWorks = async () => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:3002/api/works');
+      const response = await fetch('http://localhost:3003/api/works');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -96,7 +96,7 @@ export default function WorksPage() {
 
   const loadPhases = async () => {
     try {
-      const response = await fetch('http://localhost:3002/api/phases');
+      const response = await fetch('http://localhost:3003/api/phases');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -115,7 +115,7 @@ export default function WorksPage() {
 
   const loadMaterials = async () => {
     try {
-      const response = await fetch('http://localhost:3002/api/materials');
+      const response = await fetch('http://localhost:3003/api/materials');
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -131,7 +131,7 @@ export default function WorksPage() {
 
   const loadWorkMaterials = async (workId) => {
     try {
-      const response = await fetch(`http://localhost:3002/api/works/${workId}/materials`);
+      const response = await fetch(`http://localhost:3003/api/works/${workId}/materials`);
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
@@ -169,7 +169,7 @@ export default function WorksPage() {
 
   const handleSave = async (values) => {
     try {
-      const response = await fetch('http://localhost:3002/api/works', {
+      const response = await fetch('http://localhost:3003/api/works', {
         method: modalMode === 'create' ? 'POST' : 'PUT',
         headers: {
           'Content-Type': 'application/json'
@@ -198,7 +198,7 @@ export default function WorksPage() {
 
   const handleAddMaterial = async (values) => {
     try {
-      const response = await fetch(`http://localhost:3002/api/works/${selectedWork.id}/materials`, {
+      const response = await fetch(`http://localhost:3003/api/works/${selectedWork.id}/materials`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -221,7 +221,7 @@ export default function WorksPage() {
 
   const handleRemoveMaterial = async (materialId) => {
     try {
-      const response = await fetch(`http://localhost:3002/api/works/${selectedWork.id}/materials/${materialId}`, {
+      const response = await fetch(`http://localhost:3003/api/works/${selectedWork.id}/materials/${materialId}`, {
         method: 'DELETE'
       });
 

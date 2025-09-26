@@ -1,8 +1,7 @@
 import MainCard from 'components/MainCard';
 import { Typography, Button, Table, Space, Popconfirm, message, Input, Modal, Form, InputNumber, Select, Card, Image, Tag, Tooltip } from 'antd';
 import { PlusOutlined, EditOutlined, DeleteOutlined, SearchOutlined, LinkOutlined, EyeOutlined } from '@ant-design/icons';
-import { useState, useEffect, useCallback, useMemo, memo } from 'react';
-import { List } from 'react-window';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getMaterials, createMaterial, updateMaterial, deleteMaterial } from '../../api/database';
 
 // ==============================|| СПРАВОЧНИК МАТЕРИАЛОВ ||============================== //
@@ -24,171 +23,7 @@ const useDebounce = (value, delay) => {
   return debouncedValue;
 };
 
-// Виртуализированный компонент строки материала
-const VirtualizedMaterialRow = memo(({ index, style, data }) => {
-  // Дополнительная защита от undefined/null
-  if (!data || typeof data !== 'object') {
-    return null;
-  }
 
-  // Безопасная деструктуризация с fallback значениями
-  const { 
-    materials = [], 
-    onEdit = () => {}, 
-    onDelete = () => {} 
-  } = data;
-  
-  // Дополнительная проверка на массив
-  if (!Array.isArray(materials)) {
-    return null;
-  }
-
-  const material = materials[index];
-
-  if (!material) return null;
-
-  return (
-    <div style={style}>
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        padding: '12px',
-        borderBottom: '1px solid #f0f0f0',
-        backgroundColor: '#fff',
-        minHeight: '80px'
-      }}>
-        {/* Изображение */}
-        <div style={{ width: '60px', textAlign: 'center', marginRight: '16px' }}>
-          {material.image_url ? (
-            <Image
-              src={material.image_url}
-              alt={material.name}
-              width={40}
-              height={40}
-              style={{
-                objectFit: 'cover',
-                borderRadius: '6px',
-                border: '1px solid #f0f0f0'
-              }}
-              fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMIAAADDCAYAAADQvc6UAAABRWlDQ1BJQ0MgUHJvZmlsZQAAKJFjYGASSSwoyGFhYGDIzSspCnJ3UoiIjFJgf8LAwSDCIMogwMCcmFxc4BgQ4ANUwgCjUcG3awyMIPqyLsis7PPOq3QdDFcvjV3jOD1boQVTPQrgSkktTgbSf4A4LbmgqISBgTEFyFYuLykAsTuAbJEioKOA7DkgdjqEvQHEToKwj4DVhAQ5A9k3gGyB5IxEoBmML4BsnSQk8XQkNtReEOBxcfXxUQg1Mjc0dyHgXNJBSWpFCYh2zi+oLMpMzyhRcASGUqqCZ16yno6CkYGRAQMDKMwhqj/fAIcloxgHQqxAjIHBEugw5sUIsSQpBobtQPdLciLEVJYzMPBHMDBsayhILEqEO4DxG0txmrERhM29nYGBddr//5/DGRjYNRkY/l7////39v///y4Dmn+LgeHANwDrkl1AuO+pmgAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAwqADAAQAAAABAAAAwwAAAAD9b/HnAAAHlklEQVR4Ae3dP3Ik1RnG4W+FgYxN"
-              placeholder={
-                <div style={{
-                  width: 40,
-                  height: 40,
-                  backgroundColor: '#f5f5f5',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: '#999'
-                }}>
-                  <EyeOutlined />
-                </div>
-              }
-            />
-          ) : (
-            <div style={{
-              width: 40,
-              height: 40,
-              backgroundColor: '#f5f5f5',
-              borderRadius: '6px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#999'
-            }}>
-              <EyeOutlined />
-            </div>
-          )}
-        </div>
-
-        {/* Материал */}
-        <div style={{ flex: 1, marginRight: '16px' }}>
-          <div style={{ marginBottom: 8 }}>
-            <Typography.Text strong style={{ fontSize: '14px', lineHeight: '1.4' }}>
-              {material.name}
-            </Typography.Text>
-          </div>
-          <div style={{ marginBottom: 8 }}>
-            <Tag color="blue" style={{ marginRight: 4 }}>
-              ID: {material.id}
-            </Tag>
-            <Tag color="green">
-              {material.unit}
-            </Tag>
-          </div>
-          {material.item_url && (
-            <div>
-              <Button
-                type="link"
-                size="small"
-                icon={<LinkOutlined />}
-                onClick={() => window.open(material.item_url, '_blank')}
-                style={{ padding: 0, height: 'auto' }}
-              >
-                Перейти к товару
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {/* Цена */}
-        <div style={{ width: '120px', textAlign: 'right', marginRight: '16px' }}>
-          <Typography.Text strong style={{ fontSize: '16px', color: '#1890ff' }}>
-            {material.unit_price ? `${parseFloat(material.unit_price).toFixed(2)} ₽` : '-'}
-          </Typography.Text>
-        </div>
-
-        {/* Характеристики */}
-        <div style={{ width: '150px', marginRight: '16px' }}>
-          {material.expenditure && (
-            <div style={{ marginBottom: 4 }}>
-              <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
-                Расход: {parseFloat(material.expenditure).toFixed(6)}
-              </Typography.Text>
-            </div>
-          )}
-          {material.weight && (
-            <div>
-              <Typography.Text type="secondary" style={{ fontSize: '12px' }}>
-                Вес: {parseFloat(material.weight).toFixed(3)} кг
-              </Typography.Text>
-            </div>
-          )}
-        </div>
-
-        {/* Действия */}
-        <div style={{ width: '120px', textAlign: 'center' }}>
-          <Space size="small" direction="vertical">
-            <Button
-              type="primary"
-              size="small"
-              icon={<EditOutlined />}
-              onClick={() => onEdit(material)}
-              title="Редактировать"
-              block
-            />
-            <Popconfirm
-              title="Удаление материала"
-              description="Вы уверены, что хотите удалить этот материал?"
-              onConfirm={() => onDelete(material.id)}
-              okText="Да"
-              cancelText="Нет"
-            >
-              <Button
-                danger
-                size="small"
-                icon={<DeleteOutlined />}
-                title="Удалить"
-                block
-              />
-            </Popconfirm>
-          </Space>
-        </div>
-      </div>
-    </div>
-  );
-});
 
 export default function MaterialsPage() {
   const [materials, setMaterials] = useState([]);
@@ -311,67 +146,157 @@ export default function MaterialsPage() {
         />
       </div>
 
-             {/* Виртуализированная таблица материалов */}
-             <div style={{ 
-               backgroundColor: '#fff',
-               borderRadius: '8px',
-               boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-               border: '1px solid #d9d9d9'
-             }}>
-               {/* Заголовок таблицы */}
-               <div style={{
-                 display: 'flex',
-                 alignItems: 'center',
-                 padding: '12px',
-                 backgroundColor: '#fafafa',
-                 borderBottom: '2px solid #d9d9d9',
-                 fontWeight: 'bold',
-                 fontSize: '14px'
-               }}>
-                 <div style={{ width: '60px', textAlign: 'center', marginRight: '16px' }}>Изображение</div>
-                 <div style={{ flex: 1, marginRight: '16px' }}>Материал</div>
-                 <div style={{ width: '120px', textAlign: 'center', marginRight: '16px' }}>Цена</div>
-                 <div style={{ width: '150px', textAlign: 'center', marginRight: '16px' }}>Характеристики</div>
-                 <div style={{ width: '120px', textAlign: 'center' }}>Действия</div>
-               </div>
-
-               {/* Виртуализированный список */}
-               {loading ? (
-                 <div style={{ padding: '40px', textAlign: 'center' }}>
-                   <Typography.Text>Загрузка материалов...</Typography.Text>
-                 </div>
-               ) : Array.isArray(filteredMaterials) && filteredMaterials.length > 0 ? (
-                 <List
-                   height={600}
-                   itemCount={filteredMaterials.length}
-                   itemSize={80}
-                   itemData={{
-                     materials: filteredMaterials,
-                     onEdit: handleEdit,
-                     onDelete: handleDelete
-                   }}
-                 >
-                   {VirtualizedMaterialRow}
-                 </List>
-               ) : (
-                 <div style={{ padding: '40px', textAlign: 'center' }}>
-                   <Typography.Text>Нет материалов для отображения</Typography.Text>
-                 </div>
-               )}
-             </div>
+      {/* Таблица материалов */}
+      <Table
+        columns={[
+          {
+            title: 'Изображение',
+            dataIndex: 'image_url',
+            key: 'image_url',
+            width: 80,
+            render: (imageUrl, record) => (
+              imageUrl ? (
+                <Image
+                  src={imageUrl}
+                  alt={record.name}
+                  width={40}
+                  height={40}
+                  style={{
+                    objectFit: 'cover',
+                    borderRadius: '6px',
+                    border: '1px solid #f0f0f0'
+                  }}
+                  fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMIAAADDCAYAAADQvc6UAAABRWlDQ1BJQ0MgUHJvZmlsZQAAKJFjYGASSSwoyGFhYGDIzSspCnJ3UoiIjFJgf8LAwSDCIMogwMCcmFxc4BgQ4ANUwgCjUcG3awyMIPqyLsis7PPOq3QdDFcvjV3jOD1boQVTPQrgSkktTgbSf4A4LbmgqISBgTEFyFYuLykAsTuAbJEioKOA7DkgdjqEvQHEToKwj4DVhAQ5A9k3gGyB5IxEoBmML4BsnSQk8XQkNtReEOBxcfXxUQg1Mjc0dyHgXNJBSWpFCYh2zi+oLMpMzyhRcASGUqqCZ16yno6CkYGRAQMDKMwhqj/fAIcloxgHQqxAjIHBEugw5sUIsSQpBobtQPdLciLEVJYzMPBHMDBsayhILEqEO4DxG0txmrERhM29nYGBddr//5/DGRjYNRkY/l7////39v///y4Dmn+LgeHANwDrkl1AuO+pmgAAADhlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAAAwqADAAQAAAABAAAAwwAAAAD9b/HnAAAHlklEQVR4Ae3dP3Ik1RnG4W+FgYxN"
+                />
+              ) : (
+                <div style={{
+                  width: 40,
+                  height: 40,
+                  backgroundColor: '#f5f5f5',
+                  borderRadius: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#999'
+                }}>
+                  <EyeOutlined />
+                </div>
+              )
+            )
+          },
+          {
+            title: 'ID материала',
+            dataIndex: 'id',
+            key: 'id',
+            width: 120,
+            render: (text) => <Tag color="blue">{text}</Tag>
+          },
+          {
+            title: 'Наименование',
+            dataIndex: 'name',
+            key: 'name',
+            render: (text) => <Typography.Text strong>{text}</Typography.Text>
+          },
+          {
+            title: 'Единица',
+            dataIndex: 'unit',
+            key: 'unit',
+            width: 100,
+            render: (text) => <Tag color="green">{text}</Tag>
+          },
+          {
+            title: 'Цена за единицу',
+            dataIndex: 'unit_price',
+            key: 'unit_price',
+            width: 120,
+            render: (value) => (
+              <Typography.Text strong style={{ color: '#1890ff' }}>
+                {value ? `${parseFloat(value).toFixed(2)} ₽` : '-'}
+              </Typography.Text>
+            )
+          },
+          {
+            title: 'Расход',
+            dataIndex: 'expenditure',
+            key: 'expenditure',
+            width: 100,
+            render: (value) => value ? parseFloat(value).toFixed(6) : '-'
+          },
+          {
+            title: 'Вес (кг)',
+            dataIndex: 'weight',
+            key: 'weight',
+            width: 100,
+            render: (value) => value ? parseFloat(value).toFixed(3) : '-'
+          },
+          {
+            title: 'Ссылка на товар',
+            dataIndex: 'item_url',
+            key: 'item_url',
+            width: 120,
+            render: (url) => url ? (
+              <Button
+                type="link"
+                size="small"
+                icon={<LinkOutlined />}
+                onClick={() => window.open(url, '_blank')}
+              >
+                Открыть
+              </Button>
+            ) : '-'
+          },
+          {
+            title: 'Действия',
+            key: 'actions',
+            width: 120,
+            render: (_, record) => (
+              <Space>
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<EditOutlined />}
+                  onClick={() => handleEdit(record)}
+                />
+                <Popconfirm
+                  title="Удаление материала"
+                  description="Вы уверены, что хотите удалить этот материал?"
+                  onConfirm={() => handleDelete(record.id)}
+                  okText="Да"
+                  cancelText="Нет"
+                >
+                  <Button
+                    danger
+                    size="small"
+                    icon={<DeleteOutlined />}
+                  />
+                </Popconfirm>
+              </Space>
+            )
+          }
+        ]}
+        dataSource={filteredMaterials}
+        rowKey="id"
+        loading={loading}
+        pagination={{
+          pageSize: 10,
+          showSizeChanger: true,
+          showTotal: (total, range) => `${range[0]}-${range[1]} из ${total} материалов`
+        }}
+        scroll={{ x: 1000 }}
+      />
 
       <div style={{ marginTop: 16, display: 'flex', gap: '20px', color: '#666', flexWrap: 'wrap' }}>
         <Typography.Text type="secondary">
-          <strong>Всего материалов:</strong> {materials.length}
+          <strong>Всего материалов:</strong> {Array.isArray(materials) ? materials.length : 0}
         </Typography.Text>
         <Typography.Text type="secondary">
-          <strong>С изображениями:</strong> {materials.filter(m => m.image_url).length}
+          <strong>С изображениями:</strong> {Array.isArray(materials) ? materials.filter(m => m && m.image_url).length : 0}
         </Typography.Text>
         <Typography.Text type="secondary">
-          <strong>С ссылками:</strong> {materials.filter(m => m.item_url).length}
+          <strong>С ссылками:</strong> {Array.isArray(materials) ? materials.filter(m => m && m.item_url).length : 0}
         </Typography.Text>
         <Typography.Text type="secondary">
-          <strong>Средняя цена:</strong> {materials.length > 0 ? 
+          <strong>Средняя цена:</strong> {Array.isArray(materials) && materials.length > 0 ? 
             `${(materials.reduce((sum, m) => sum + (parseFloat(m.unit_price) || 0), 0) / materials.length).toFixed(2)} ₽` : 
             '0 ₽'
           }
